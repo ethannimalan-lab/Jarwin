@@ -1,0 +1,119 @@
+"""Jarwin desktop application. No network or frame storage."""
+import argparse
+from contextlib import closing
+from time import perf_counter
+
+import cv2
+
+from camera import Camera
+from selector import Selector
+from config import load
+from gestures import Recognizer
+from preview import display
+from tracking import Tracker
+from windows import Shortcuts, Windows, dpi_aware, target, window_title
+
+
+def run(args):
+    cfg = load()
+    preview = cfg.preview and not args.no_preview
+    dpi_aware(-4)
+    cv2.setNumThreads(1)
+    windows = Windows(cfg.drag_gain, args.dry_run)
+    print("Ctrl+Alt+G toggle | Ctrl+Alt+X disable | Ctrl+Alt+Q quit", flush=True)
+    if args.dry_run:
+        print("Dry run: no window actions.")
+    last = "No commands yet"
+    if preview:
+        cv2.namedWindow("Jarwin 0.1", cv2.WINDOW_AUTOSIZE)
+        cv2.setWindowProperty("Jarwin 0.1", cv2.WND_PROP_TOPMOST, 1)
+    with Shortcuts() as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector:
+        state = None
+        count = samples = 0
+        total = elapsed_ms = fps = avg = 0
+        last_frame = perf_counter()
+        while not keys.quit.is_set():
+            if state != keys.state:
+                selector.close()
+                state = keys.state
+                enabled = state[0]
+                recognizer = Recognizer(cfg)
+                windows.drag = None
+                mode = ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")
+                print(mode, flush=True)
+            sample = camera.read()
+            if sample is None:
+                if perf_counter()-last_frame > (3 if count else 20):
+                    raise RuntimeError("Camera timed out. Try another camera index.")
+                if preview and count and cv2.waitKey(1) == 27:
+                    break
+                continue
+            captured, frame = sample
+            last_frame = perf_counter()
+            if last_frame-captured > cfg.lost:
+                continue
+            if cfg.mirror:
+                cv2.flip(frame, 1, frame)
+            hands = tracker.detect(frame, captured)
+            hwnd = 1 if args.dry_run else target(desktop=len(hands) == 2)
+            if preview:
+                title = "Simulation only" if args.dry_run else window_title(hwnd)
+            try:
+                selecting = (enabled and state == keys.state and not keys.quit.is_set()
+                             and perf_counter()-captured < cfg.lost
+                             and selector.update(hands, captured, recognizer))
+            except RuntimeError as error:
+                last = str(error)
+                selecting = True
+                recognizer.release(captured)
+            action = None if selecting or selector.active else recognizer.update(
+                hands, captured, hwnd, frame.shape[1::-1])
+            if (enabled and action and state == keys.state and not keys.quit.is_set()
+                    and perf_counter()-captured < cfg.lost):
+                try:
+                    executed = windows.execute(action, hwnd, recognizer.point)
+                    if executed and action not in ("move", "release"):
+                        if preview:
+                            last = "Desktop toggle" if action == "clap" else f"{windows.last}  /  {title}"
+                        print("Last:", windows.last, flush=True)
+                except (OSError, RuntimeError) as error:
+                    windows.drag = None
+                    recognizer.release(captured)
+                    last = f"Skipped: {error}"
+                    print("Action skipped:", error, flush=True)
+            now = perf_counter()
+            ms = (now-captured)*1000
+            if not count:
+                first = start = captured
+                print(f"Camera {cfg.camera}: {frame.shape[1]}x{frame.shape[0]}", flush=True)
+            samples += 1
+            total += ms
+            elapsed_ms += ms
+            count += 1
+            if now-start >= 1:
+                fps, avg = samples/(now-start), total/samples
+                start = now
+                samples = total = 0
+            if preview and not display(frame, hands, mode, recognizer, last, fps,
+                                       avg or ms, title, enabled, hwnd, captured, selector.hint):
+                break
+            if args.frames and count >= args.frames:
+                break
+        if count:
+            print(f"{count} frames, {count/(perf_counter()-first):.1f} FPS, "
+                  f"mean processing {elapsed_ms/count:.1f} ms/frame")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-preview", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="simulate all window actions")
+    parser.add_argument("--frames", type=int, default=0, help="stop after N processed frames")
+    try:
+        run(parser.parse_args())
+    except KeyboardInterrupt:
+        pass
+    except (OSError, RuntimeError, ValueError, TypeError, cv2.error) as error:
+        raise SystemExit(f"Jarwin: {error}")
+    finally:
+        cv2.destroyAllWindows()
