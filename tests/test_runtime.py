@@ -39,6 +39,17 @@ class Runtime(unittest.TestCase):
                 self.assertEqual(keys.state, (key == 1, version))
             self.assertTrue(keys.quit.wait(1))
 
+    def test_mode_switch_preserves_activation(self):
+        with win.Shortcuts() as keys:
+            for version, (key, enabled, mouse) in enumerate(
+                    [(7, False, True), (1, True, True), (7, True, False)], 1):
+                self.assertTrue(win.post(keys.thread.native_id, 0x312, key, 0))
+                deadline = perf_counter()+1
+                while keys.state[1] < version and perf_counter() < deadline:
+                    sleep(.005)
+                self.assertEqual(keys.state, (enabled, version))
+                self.assertEqual(keys.mouse_mode, mouse)
+
     def test_scroll_hotkey_preserves_activation(self):
         with win.Shortcuts(3) as keys:
             self.assertTrue(win.post(keys.thread.native_id, 0x312, 1, 0))

@@ -1,6 +1,6 @@
 import cv2
 
-TITLE = "Jarwin 0.1"
+TITLE = "Jarwin"
 BONES = [(0, 5), (5, 9), (9, 13), (13, 17), (17, 0), (0, 1)] + [
     (i, i+1) for start in (1, 5, 9, 13, 17) for i in range(start, start+3)]
 
@@ -36,6 +36,8 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
     fraction = 0
     if not enabled:
         hint = "Press Ctrl+Alt+G to enable gestures"
+    elif len(hands) == 2 and not switch_hint:
+        hint = "Clap: show or restore desktop" if hwnd else "Focus another app to clap"
     elif mouse_mode:
         hint = "Extend index and spread thumb to aim"
         if r.held:
@@ -65,8 +67,6 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
         hint = f"Hold {r.pending} steady    {fraction:.0%}"
     elif not hands:
         hint = "Ready - bring your hand into view"
-    elif len(hands) == 2:
-        hint = "Clap to toggle desktop or use one hand to point"
     else:
         hint = "Point with one finger or pinch to drag"
     line(23, f"{status}     Pose: {r.label}     {fps:.1f} FPS    {ms:.1f} ms",
@@ -85,6 +85,6 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
     if fraction:
         cv2.rectangle(panel, (14,h+114), (14+int(610*fraction),h+117), green, -1)
     line(139, "Last: " + last)
-    line(163, "Ctrl+Alt+G toggle     Ctrl+Alt+X disable     Ctrl+Alt+Q quit", (205,191,180), .49)
+    line(163, "Ctrl+Alt: G toggle   M switch mode   X disable   Q quit", (205,191,180), .49)
     cv2.imshow(TITLE, panel)
     return cv2.waitKey(1) != 27 and cv2.getWindowProperty(TITLE, cv2.WND_PROP_VISIBLE) >= 1

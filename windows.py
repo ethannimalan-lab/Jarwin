@@ -140,7 +140,8 @@ class Windows:
 
 class Shortcuts:
     """A dedicated message queue keeps OpenCV's event loop from consuming hotkeys."""
-    def __init__(self, scroll_notches=0, scroll_speed=1.5):
+    def __init__(self, scroll_notches=0, scroll_speed=1.5, mouse_mode=False):
+        self.mouse_mode = mouse_mode
         self.scroll_speed = scroll_speed
         self.scroll_notches = scroll_notches
         self.ready = Event()
@@ -152,10 +153,11 @@ class Shortcuts:
     def listen(self):
         ids = []
         try:
-            bindings = {key: ord(key) for key in "GXQ"}
+            bindings = [(i, key, ord(key)) for i, key in enumerate("GXQ", 1)]
+            bindings.append((7, "M", ord("M")))
             if self.scroll_notches:
-                bindings.update({"I": ord("I"), "=": 0xBB, "-": 0xBD})
-            for i, (key, vk) in enumerate(bindings.items(), 1):
+                bindings.extend([(4, "I", ord("I")), (5, "=", 0xBB), (6, "-", 0xBD)])
+            for i, key, vk in bindings:
                 if not register(None, i, 0x4003, vk):  # Ctrl+Alt, no repeat
                     self.error = f"Ctrl+Alt+{key} unavailable"
                     return
@@ -172,6 +174,10 @@ class Shortcuts:
                         self.scroll_notches *= -1
                         continue
                     enabled, version = self.state
+                    if msg.wParam == 7:
+                        self.mouse_mode = not self.mouse_mode
+                        self.state = (enabled, version+1)
+                        continue
                     self.state = (msg.wParam == 1 and not enabled, version+1)
                     if msg.wParam == 3:
                         return

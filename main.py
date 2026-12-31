@@ -1,6 +1,6 @@
 """Jarwin desktop application. No network or frame storage."""
 import argparse
-from contextlib import closing, nullcontext
+from contextlib import closing
 from time import perf_counter
 
 import cv2
@@ -21,33 +21,34 @@ def run(args):
     preview = cfg.preview and not args.no_preview
     dpi_aware(-4)
     cv2.setNumThreads(1)
-    mouse = Mouse(args.dry_run, cfg.scroll_notches) if args.mouse else None
+    device = Mouse(args.dry_run, cfg.scroll_notches)
     windows = Windows(cfg.drag_gain, args.dry_run)
-    print("Ctrl+Alt+G toggle | Ctrl+Alt+X disable | Ctrl+Alt+Q quit", flush=True)
+    print("Ctrl+Alt+G toggle | Ctrl+Alt+M switch mode | Ctrl+Alt+X disable | Ctrl+Alt+Q quit", flush=True)
     if args.dry_run:
         print("Dry run: no window actions.")
     last = "No commands yet"
-    if preview and not mouse:
-        cv2.namedWindow("Jarwin 0.1", cv2.WINDOW_AUTOSIZE)
-        cv2.setWindowProperty("Jarwin 0.1", cv2.WND_PROP_TOPMOST, 1)
-    if mouse and mouse.scroll_notches:
+    if preview:
+        cv2.namedWindow("Jarwin", cv2.WINDOW_AUTOSIZE)
+    if cfg.scroll_notches:
         print("Ctrl+Alt+I invert | Ctrl+Alt+= faster | Ctrl+Alt+- slower", flush=True)
-    with Shortcuts(cfg.scroll_notches if mouse else 0, cfg.scroll_speed) as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector, (closing(mouse) if mouse else nullcontext()):
+    with Shortcuts(cfg.scroll_notches, cfg.scroll_speed, args.mouse) as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector, closing(device):
         state = None
         count = samples = 0
         total = elapsed_ms = fps = avg = 0
         last_frame = perf_counter()
         while not keys.quit.is_set():
             if state != keys.state:
-                if mouse:
-                    mouse.close()
+                device.close()
                 selector.close()
                 state = keys.state
+                mouse = device if keys.mouse_mode else None
+                if preview:
+                    cv2.setWindowProperty("Jarwin", cv2.WND_PROP_TOPMOST, int(not mouse))
                 enabled = state[0]
                 recognizer = Recognizer(cfg)
                 pointer = Pointer(cfg.mouse_light_taps, cfg.scroll_notches != 0)
                 scroll_target = None
-                mode_prefix = 'MOUSE ' if mouse else ''
+                mode_prefix = 'MOUSE ' if mouse else 'WINDOWS '
                 windows.drag = None
                 mode = mode_prefix + ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")
                 print(mode, flush=True)
@@ -71,7 +72,13 @@ def run(args):
             hwnd = 1 if args.dry_run else target(desktop=len(hands) == 2)
             if preview:
                 title = "Simulation only" if args.dry_run else window_title(hwnd)
-            if mouse:
+            two_hands = len(hands) == 2
+            if mouse and two_hands:
+                mouse.close()
+                pointer.reset()
+            if mouse and not two_hands:
+                recognizer.history.clear()
+                recognizer.neutral_since = None
                 if mouse.scroll_notches != keys.scroll_notches:
                     mouse.scroll_notches = keys.scroll_notches
                     print("Scroll:", "inverted" if mouse.scroll_notches < 0 else "normal", flush=True)
@@ -88,7 +95,8 @@ def run(args):
                 elif hwnd != scroll_target:
                     pointer.reset()
                     last = "Scroll stopped: focus changed"
-                action = pointer.update(hands, captured, frame.shape[1::-1])
+                action = pointer.update(hands if captured >= recognizer.until else [],
+                                        captured, frame.shape[1::-1])
                 if action == "release":
                     mouse.close()
                     if enabled:
@@ -109,7 +117,7 @@ def run(args):
                         last = str(error)
             else:
                 try:
-                    selecting = (enabled and state == keys.state and not keys.quit.is_set()
+                    selecting = (not mouse and enabled and state == keys.state and not keys.quit.is_set()
                                  and perf_counter()-captured < cfg.lost
                                  and selector.update(hands, captured, recognizer))
                 except RuntimeError as error:
@@ -118,13 +126,15 @@ def run(args):
                     recognizer.release(captured)
                 action = None if selecting or selector.active else recognizer.update(
                     hands, captured, hwnd, frame.shape[1::-1])
+                if mouse:
+                    pointer.label = recognizer.label
                 if (enabled and action and state == keys.state and not keys.quit.is_set()
                         and perf_counter()-captured < cfg.lost):
                     try:
                         executed = windows.execute(action, hwnd, recognizer.point)
                         if executed and action not in ("move", "release"):
                             if preview:
-                                last = "Desktop toggle" if action == "clap" else f"{windows.last}  /  {title}"
+                                last = "Desktop toggle (Win+D)" if action == "clap" else f"{windows.last}  /  {title}"
                             print("Last:", windows.last, flush=True)
                     except (OSError, RuntimeError) as error:
                         windows.drag = None
@@ -156,7 +166,9 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mouse", action="store_true", help="experimental finger mouse")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--mouse", action="store_true", help="start in Mouse mode")
+    modes.add_argument("--windows", action="store_true", help="start in Windows mode (default)")
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--dry-run", action="store_true", help="simulate all window actions")
     parser.add_argument("--frames", type=int, default=0, help="stop after N processed frames")

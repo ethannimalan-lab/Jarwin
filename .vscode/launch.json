@@ -2,18 +2,45 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Jarwin (dry run)",
+            "name": "Jarwin - mouse (dry run)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/main.py",
-            "args": ["--dry-run"],
+            "args": [
+                "--mouse",
+                "--dry-run"
+            ],
             "console": "integratedTerminal"
         },
         {
-            "name": "Jarwin",
+            "name": "Jarwin - mouse",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/main.py",
+            "args": [
+                "--mouse"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Jarwin - windows (dry run)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/main.py",
+            "args": [
+                "--windows",
+                "--dry-run"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Jarwin - windows",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/main.py",
+            "args": [
+                "--windows"
+            ],
             "console": "integratedTerminal"
         }
     ]

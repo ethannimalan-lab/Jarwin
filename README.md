@@ -1,29 +1,54 @@
-﻿# Jarwin | Finger Mouse
+﻿# Jarwin | Mouse and Window Control
 
-**Control the Windows 11 mouse with one hand and a webcam.** Point to move, pinch to click or drag, and close your fist to scroll. Finger Mouse is the main project in v0.2.0. The original [window controls](#window-controls) are still available as a separate mode.
+Control your Windows 11 desktop with a webcam. Jarwin has two modes with a shared desktop gesture. Switch with **Ctrl+Alt+M** while it runs.
 
-Jarwin runs locally with Python 3.12, MediaPipe Hand Landmarker, OpenCV, NumPy and native Windows APIs. Camera frames stay in memory. Setup downloads packages and a pretrained model. The running app does not save or upload video.
+| | Mouse | Windows |
+| --- | --- | --- |
+| Start | `.\run.bat --mouse` | `.\run.bat --windows` |
+| Point | Move the cursor | Snap, maximize or minimize a window |
+| Pinch | Click or drag an item | Grab and move a window |
+| Other gestures | Make a fist to scroll | Hold a V sign to switch apps |
+| Clap in either mode | Show or restore the desktop | Show or restore the desktop |
+
+Jarwin uses Python 3.12, MediaPipe Hand Landmarker, OpenCV, NumPy and native Windows APIs. Setup downloads packages and a pretrained model. Camera frames stay in memory and the app does not save or upload video.
 
 ## Quick start
 
-Use Windows 11, a webcam and 64-bit Python 3.12 with the Windows Python launcher. Open PowerShell in the project folder. Run setup once, then try the preview without sending mouse input.
+Use Windows 11, a webcam and 64-bit Python 3.12 with the Windows Python launcher. Run setup once from PowerShell in the project folder.
 
 ```powershell
 .\setup.bat
-.\run.bat --mouse --dry-run
+.\run.bat --dry-run
 ```
 
-1. Press **Ctrl+Alt+G**. Check for **MOUSE TEST ON** and a hand skeleton in the preview.
-2. Aim at the middle of the frame and tap thumb to index. Check the **Last** field for the simulated action.
-3. Quit with **Ctrl+Alt+Q**, then launch live mouse control.
+1. Press **Ctrl+Alt+G** to enable simulated gestures. The preview starts in Windows mode. Point with one finger and watch the hold indicator.
+2. Press **Ctrl+Alt+M** for Mouse mode. Try aiming, pinching and scrolling. Switching modes ends any drag and keeps the current on/off setting.
+3. Press **Ctrl+Alt+Q** to quit. Start either live mode using the commands above. Running `.\run.bat` alone still starts Windows mode.
 
-```powershell
-.\run.bat --mouse
-```
+**Controls start off.** Focus the app you want to control and press **Ctrl+Alt+G**. **Ctrl+Alt+X** disables input immediately. Quit to release the camera.
 
-**Controls start off every time.** Focus the app you want to use, then press **Ctrl+Alt+G**. Press **Ctrl+Alt+X** to disable input immediately. Tracking continues while disabled. Quit to release the camera. The launcher uses the project virtual environment automatically.
+## Clap in either mode
 
-## Finger Mouse gestures
+With another application focused, hold both hands apart at the same height, then bring both briskly together within half a second. Jarwin sends **Win+D** to show the desktop. Separate your hands, pause for a second and clap again to restore your previous window layout. Windows restores each window to its earlier size and position. To maximize a single window, point up in Windows mode.
+
+Keep both palms visible as they approach. Holding them close together or moving only one hand does not trigger the shortcut. Bringing a second hand into Mouse mode stops pointer input and releases any held mouse button. The desktop shortcut may hide the preview too. Leave the desktop focused for the second clap.
+
+## Windows mode
+
+Focus a resizable app and check **Target**. Show an open palm between actions. The preview stays on top in this mode.
+
+| Gesture | Result |
+| --- | --- |
+| Point left or right for about half a second | Windows snap shortcut |
+| Point up or down | Maximize or minimize |
+| Point diagonally | Place the window in the corresponding quarter of the work area |
+| Pinch and move | Restore if maximized and move the window on its current monitor |
+| Bring both hands briskly together | Toggle desktop visibility with Win+D |
+| Hold a V sign for 0.7 seconds | Open the Windows app switcher |
+
+In the switcher, move the V left or right to change selection. Pinch to select or make a fist to cancel. Use Esc if Windows leaves the switcher open. Window gestures are suspended in mouse mode.
+
+## Mouse mode
 
 Keep one hand in view. Start with your index finger extended and thumb apart. The view is mirrored, and the middle 68% of the frame maps to your primary display.
 
@@ -50,18 +75,19 @@ The two green lines mark a pause zone around the height where you closed your fi
 
 Hold your fist at the desired height for continuous scrolling. Outside the pause zone, doubling the distance from the starting height doubles the requested rate up to a cap of 1.22 palm lengths. Actual movement depends on camera frame rate, Windows wheel settings and the app. Switching focus or losing tracking cancels scrolling.
 
-### Shortcuts
+## Shared shortcuts
 
 | Keys | Effect |
 | --- | --- |
 | **Ctrl+Alt+G** | Toggle gesture input |
+| **Ctrl+Alt+M** | Switch between Mouse and Windows |
 | **Ctrl+Alt+X** | Emergency disable |
 | **Ctrl+Alt+Q** | Quit and release the webcam |
 | **Ctrl+Alt+I** | Reverse the scroll direction |
 | **Ctrl+Alt+=** | Increase scroll speed by 0.25x |
 | **Ctrl+Alt+-** | Decrease scroll speed by 0.25x |
 
-Scroll shortcuts are active in mouse mode with scrolling enabled. The preview shows direction and speed. Use the equals key without Shift. Speed ranges from 0.25x to 4x. Shortcut changes last until you quit.
+Scroll shortcuts adjust Mouse mode when scrolling is enabled. The preview shows direction and speed. Use the equals key without Shift. Speed ranges from 0.25x to 4x. Shortcut changes last until you quit.
 
 ## Settings and troubleshooting
 
@@ -81,21 +107,6 @@ Edit [config.toml](config.toml) and restart to change the defaults.
 - **Camera disconnected** — Close competing camera apps, check Windows camera permissions and restart Jarwin. A lost camera stream can end the session.
 - **Shortcut unavailable** — Close other Jarwin instances or the app using that shortcut.
 - **Missed gestures** — Keep fingertips and wrist visible in even light. A pinch completed entirely between camera frames can be missed. Try dry run before changing detection, presence or tracking thresholds.
-
-## Window controls
-
-Running `.\run.bat` without `--mouse` starts the original window-control mode. Try `.\run.bat --dry-run` first. Select a resizable app, enable gestures and check **Target**. Show an open palm between actions.
-
-| Gesture | Result |
-| --- | --- |
-| Point left or right for about half a second | Windows snap shortcut |
-| Point up or down | Maximize or minimize |
-| Point diagonally | Place the window in the corresponding quarter of the work area |
-| Pinch and move | Restore if maximized and move the window on its current monitor |
-| Bring both hands briskly together | Toggle desktop visibility with Win+D |
-| Hold a V sign for 0.7 seconds | Open the Windows app switcher |
-
-In the switcher, move the V left or right to change selection. Pinch to select or make a fist to cancel. Use Esc if Windows leaves the switcher open. Window gestures are suspended in mouse mode.
 
 ## Development and verification
 

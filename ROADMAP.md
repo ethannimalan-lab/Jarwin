@@ -1,13 +1,18 @@
 ﻿# Jarwin roadmap
 
-## Finger Mouse priorities
+Jarwin aims to make everyday mouse input and window management accessible through one local webcam. Both modes share activation, emergency disable, desktop toggling and a live preview.
 
-- Test light clicks, drag starts and fist transitions with different hand sizes, lighting and camera angles. Count misses and accidental actions without storing footage.
-- Add a local calibration screen for pointer reach, pinch sensitivity and the scroll pause zone.
-- Recover from camera disconnects with input disabled until the user reactivates it.
-- Compare CPU usage, latency and scroll consistency at different capture rates.
-- Explore multiple monitors and configurable shortcuts.
+## Mouse control
+- Test click accuracy, dragging and fist scrolling across hand sizes and lighting conditions.
+- Add calibration for pointer reach, pinch sensitivity and scroll position.
+- Extend pointer movement across monitors.
 
-## Window controls
+## Window management
+- Test snapping, corner placement, Alt+Tab and desktop restoration on different Windows 11 layouts.
+- Improve dragging between monitors with different display scaling.
+- Show clearer feedback when Windows blocks a command.
 
-Keep the original mode available. Check Snap Assist, desktop restoration and the native app switcher across Windows 11 configurations.
+## Shared reliability
+- Measure missed and unintended claps without recording footage.
+- Recover from camera disconnects with input disabled until reactivated.
+- Compare latency and CPU usage at different capture rates.
