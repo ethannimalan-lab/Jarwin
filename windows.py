@@ -219,7 +219,7 @@ class Mouse:
         if action == "release":
             self.close()
             return "Released"
-        if action == "press":
+        if action in ("press", "tap"):
             self.execute("move", pos)
         x, y = round(pos[0]*(self.width-1)), round(pos[1]*(self.height-1))
         if action == "move":
@@ -239,9 +239,12 @@ class Mouse:
             return "Skipped: aim outside preview"
         if any(user.GetAsyncKeyState(k) & 0x8000 for k in (1,2,16,17,18,91,92)):
             return "Skipped: release keys and buttons"
-        if action == "press":
+        if action in ("press", "tap"):
             self.button(2)
             self.held = True
+            if action == "tap":
+                self.close()
+                return "Light click"
             return "Left down"
         self.button(8)
         self.button(16)

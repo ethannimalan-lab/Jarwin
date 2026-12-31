@@ -1,10 +1,17 @@
-# Jarwin V0.1
+﻿# Jarwin V0.1
 
 ## Experimental finger mouse
 
 Try `.\run.bat --mouse --dry-run` first. Press Ctrl+Alt+G to enable simulation. Watch the aim percentages and last click. Quit with Ctrl+Alt+Q, then run `.\run.bat --mouse` for real control. Ctrl+Alt+X disables input.
 
-Use one hand. Extend the index finger with thumb apart for 0.2 seconds. The central 68% of the camera maps to the primary display. The cursor follows your index fingertip. Touch thumb to index for at least 0.05 seconds then open to click. Stay pinched and move to drag, then separate to drop. Losing tracking also drops the item. Thumb and middle finger held together for 0.15 seconds right-click. Spread again before another click. Lower your hand to pause. Clicks over Jarwin are skipped. Window gestures are suspended in this mode.
+Use one hand. Extend your index finger with your thumb apart until the preview says you can click. The central 68% of the camera maps to your primary display.
+
+- **Light click** — Aim, bring thumb and index briskly together, then reopen. A partial pinch can click on reopening within 190 ms. The preview shows "Light click" or "Test tap". Your middle finger can stay relaxed.
+- **Click and drag** — Pinch more closely to press, move your whole hand while pinched, then separate to drop. A rapid near-contact pinch can press immediately. Losing tracking releases the button.
+- **Right click** — Start with your thumb away from your middle finger, then pinch those two together for 0.15 seconds.
+- **Stricter clicks** — Set `mouse_light_taps = false` in config.toml and restart to require a close thumb-index pinch for 120 ms. This disables both partial taps and single-frame presses.
+
+Jarwin uses finger separation and closing speed to recover your aim from up to 300 ms of in-memory cursor history. Spread your fingers again before the next click. Lower your hand to pause. Clicks over Jarwin are skipped. Window gestures are suspended in this mode.
 
 Quit and launch `.\run.bat` for normal window controls. To leave the experiment entirely, close Jarwin and run `git switch main`. The local feature branch retains the experiment.
 
@@ -60,7 +67,7 @@ The preview stays on top. To switch targets, lower your hand, hold Alt and tap T
 
 ## Configuration and feedback
 
-Edit config.toml and restart. Camera 0 requests 640×480 at 30 FPS. Try camera 1 for the other device, or change width, height and fps together. The driver may negotiate a different mode. If the direction is reversed by a driver that already mirrors, set mirror to false. Set preview to false to hide it by default.
+Edit config.toml and restart. Camera 0 requests 640Ã—480 at 30 FPS. Try camera 1 for the other device, or change width, height and fps together. The driver may negotiate a different mode. If the direction is reversed by a driver that already mirrors, set mirror to false. Set preview to false to hide it by default.
 
 Detection, presence and tracking are MediaPipe confidence thresholds in (0, 1]. The model does not supply a confidence score for these rule-based gestures. Handedness probability would describe a different prediction. The preview displays the pose, activation, last dispatched action, processed FPS and mean processing time over roughly one second. Processing starts when OpenCV returns a frame and ends after recognition and dispatch. It excludes sensor and driver buffering, display rendering and Windows animation. FPS includes time spent rendering.
 

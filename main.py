@@ -43,7 +43,7 @@ def run(args):
                 state = keys.state
                 enabled = state[0]
                 recognizer = Recognizer(cfg)
-                pointer = Pointer()
+                pointer = Pointer(cfg.mouse_light_taps)
                 mode_prefix = 'MOUSE ' if mouse else ''
                 windows.drag = None
                 mode = mode_prefix + ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")
@@ -76,7 +76,8 @@ def run(args):
                 action = pointer.update(hands, captured, frame.shape[1::-1])
                 if action == "release":
                     mouse.close()
-                    last = "Released"
+                    if enabled:
+                        last = ("Test " if args.dry_run else "") + pointer.label.capitalize()
                     action = None
                 if (enabled and action and state == keys.state and not keys.quit.is_set()
                         and perf_counter()-captured < cfg.lost):
@@ -89,7 +90,7 @@ def run(args):
                             print(last, flush=True)
                     except (OSError, RuntimeError) as error:
                         mouse.close()
-                        pointer = Pointer()
+                        pointer.reset()
                         last = str(error)
             else:
                 try:

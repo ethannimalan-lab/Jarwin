@@ -33,8 +33,11 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
         hint = "Extend index and spread thumb to aim"
         if r.held:
             hint = "Left held - move to drag, spread to release"
+        elif r.tap_time is not None:
+            hint = "Open thumb and index to finish the click"
         elif r.ready:
-            hint = "Pinch to click or hold to drag"
+            hint = ("Tap to click or pinch and hold to drag" if r.light_taps
+                    else "Pinch for 0.12 s to click, hold to drag")
     elif switch_hint:
         hint = switch_hint
     elif not hwnd:

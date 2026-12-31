@@ -24,6 +24,7 @@ class Settings:
     lost: float
     clap_window: float
     drag_gain: float
+    mouse_light_taps: bool = True
 
     def __post_init__(self):
         for key, kind in self.__annotations__.items():

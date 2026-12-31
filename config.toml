@@ -16,3 +16,6 @@ cooldown = 0.65
 lost = 0.20
 clap_window = 0.50
 drag_gain = 1.7
+
+# Accept light taps. Set false to require a close pinch for 120 ms.
+mouse_light_taps = true
