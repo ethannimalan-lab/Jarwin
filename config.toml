@@ -21,4 +21,5 @@ drag_gain = 1.7
 mouse_light_taps = true
 
 # Wheel notches per tick while scrolling with a fist. Negative reverses, 0 disables.
-scroll_notches = 1
+scroll_notches = -1
+scroll_speed = 1.5

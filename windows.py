@@ -140,7 +140,9 @@ class Windows:
 
 class Shortcuts:
     """A dedicated message queue keeps OpenCV's event loop from consuming hotkeys."""
-    def __init__(self):
+    def __init__(self, scroll_notches=0, scroll_speed=1.5):
+        self.scroll_speed = scroll_speed
+        self.scroll_notches = scroll_notches
         self.ready = Event()
         self.quit = Event()
         self.state = (False, 0)
@@ -150,8 +152,11 @@ class Shortcuts:
     def listen(self):
         ids = []
         try:
-            for i, key in enumerate("GXQ", 1):
-                if not register(None, i, 0x4003, ord(key)):  # Ctrl+Alt, no repeat
+            bindings = {key: ord(key) for key in "GXQ"}
+            if self.scroll_notches:
+                bindings.update({"I": ord("I"), "=": 0xBB, "-": 0xBD})
+            for i, (key, vk) in enumerate(bindings.items(), 1):
+                if not register(None, i, 0x4003, vk):  # Ctrl+Alt, no repeat
                     self.error = f"Ctrl+Alt+{key} unavailable"
                     return
                 ids.append(i)
@@ -159,6 +164,13 @@ class Shortcuts:
             msg = w.MSG()
             while user.GetMessageW(ct.byref(msg), None, 0, 0) > 0:
                 if msg.message == 0x312:
+                    if msg.wParam in (5, 6):
+                        delta = .25 if msg.wParam == 5 else -.25
+                        self.scroll_speed = max(.25, min(4, self.scroll_speed + delta))
+                        continue
+                    if msg.wParam == 4:
+                        self.scroll_notches *= -1
+                        continue
                     enabled, version = self.state
                     self.state = (msg.wParam == 1 and not enabled, version+1)
                     if msg.wParam == 3:
@@ -197,7 +209,7 @@ cursor_pos = bind("GetCursorPos", w.BOOL, ct.POINTER(w.POINT))
 
 
 class Mouse:
-    def __init__(self, dry, scroll_notches=1):
+    def __init__(self, dry, scroll_notches=-1):
         self.dry = dry
         self.scroll_notches = scroll_notches
         self.held = False

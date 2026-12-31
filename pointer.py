@@ -10,6 +10,8 @@ class Pointer:
     def __init__(self, light_taps=True, scrolling=True):
         self.light_taps = light_taps
         self.scrolling = scrolling
+        self.inverted = False
+        self.scroll_speed = 1.5
         self.fist = None
         self.label = "idle"
         self.pos = self.previous = self.last = None
@@ -23,7 +25,10 @@ class Pointer:
 
     def reset(self):
         release = self.held
+        inverted, speed = self.inverted, self.scroll_speed
         self.__init__(self.light_taps, self.scrolling)
+        self.inverted = inverted
+        self.scroll_speed = speed
         return "release" if release else None
 
     def finish(self, t):
@@ -98,8 +103,10 @@ class Pointer:
                 if self.fist is None:
                     self.finish(t)  # discard pending clicks and freeze the cursor
                     self.fist = FistScroll(center[1], size, t)
-                action = self.fist.update(center[1], t)
+                action = self.fist.update(center[1], t, self.scroll_speed)
                 self.label = self.fist.label
+                if self.inverted and self.fist.direction:
+                    self.label = "scroll up" if self.fist.direction > 0 else "scroll down"
                 return action
             if self.fist is not None:
                 self.finish(t)

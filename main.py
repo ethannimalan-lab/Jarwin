@@ -30,7 +30,9 @@ def run(args):
     if preview and not mouse:
         cv2.namedWindow("Jarwin 0.1", cv2.WINDOW_AUTOSIZE)
         cv2.setWindowProperty("Jarwin 0.1", cv2.WND_PROP_TOPMOST, 1)
-    with Shortcuts() as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector, (closing(mouse) if mouse else nullcontext()):
+    if mouse and mouse.scroll_notches:
+        print("Ctrl+Alt+I invert | Ctrl+Alt+= faster | Ctrl+Alt+- slower", flush=True)
+    with Shortcuts(cfg.scroll_notches if mouse else 0, cfg.scroll_speed) as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector, (closing(mouse) if mouse else nullcontext()):
         state = None
         count = samples = 0
         total = elapsed_ms = fps = avg = 0
@@ -70,6 +72,13 @@ def run(args):
             if preview:
                 title = "Simulation only" if args.dry_run else window_title(hwnd)
             if mouse:
+                if mouse.scroll_notches != keys.scroll_notches:
+                    mouse.scroll_notches = keys.scroll_notches
+                    print("Scroll:", "inverted" if mouse.scroll_notches < 0 else "normal", flush=True)
+                pointer.inverted = mouse.scroll_notches < 0
+                if pointer.scroll_speed != keys.scroll_speed:
+                    pointer.scroll_speed = keys.scroll_speed
+                    print(f"Scroll speed: {pointer.scroll_speed:g}x", flush=True)
                 if perf_counter()-captured >= cfg.lost:
                     mouse.close()
                     pointer.reset()

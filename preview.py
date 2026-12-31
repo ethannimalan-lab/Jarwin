@@ -73,9 +73,10 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
          green if enabled else amber)
     if mouse_mode:
         text = "No hand" if r.pos is None else f"Aim: {r.pos[0]:.0%} across, {r.pos[1]:.0%} down"
-        line(51, text, size=.62)
-        line(77, "Index: left click   Middle: right click" +
-             ("   Fist: scroll" if r.scrolling else ""))
+        direction = "inverted" if r.inverted else "normal"
+        line(51, text + (f"    {direction} {r.scroll_speed:g}x" if r.scrolling else ""), size=.56)
+        line(77, "Index: left   Middle: right" +
+             ("   Ctrl+Alt: I invert   = faster   - slower" if r.scrolling else ""), size=.46)
     else:
         line(51, "Target: " + title, size=.62)
         line(77, "Switch: hold two fingers up (V) or use Alt+Tab", (245, 204, 136))

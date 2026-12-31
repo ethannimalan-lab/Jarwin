@@ -39,6 +39,28 @@ class Runtime(unittest.TestCase):
                 self.assertEqual(keys.state, (key == 1, version))
             self.assertTrue(keys.quit.wait(1))
 
+    def test_scroll_hotkey_preserves_activation(self):
+        with win.Shortcuts(3) as keys:
+            self.assertTrue(win.post(keys.thread.native_id, 0x312, 1, 0))
+            for expected in (-3, 3):
+                self.assertTrue(win.post(keys.thread.native_id, 0x312, 4, 0))
+                deadline = perf_counter()+1
+                while keys.scroll_notches != expected and perf_counter() < deadline:
+                    sleep(.005)
+                self.assertEqual(keys.scroll_notches, expected)
+                self.assertEqual(keys.state, (True, 1))
+
+    def test_speed_keys(self):
+        with win.Shortcuts(-1) as keys:
+            for key, expected in ((5, 1.75), (6, 1.5), (6, 1.25)):
+                self.assertTrue(win.post(keys.thread.native_id, 0x312, key, 0))
+                deadline = perf_counter()+1
+                while keys.scroll_speed != expected and perf_counter() < deadline:
+                    sleep(.005)
+                self.assertEqual(keys.scroll_speed, expected)
+                self.assertEqual(keys.scroll_notches, -1)
+                self.assertEqual(keys.state, (False, 0))
+
     def test_native_position_on_hidden_test_window(self):
         create = win.bind("CreateWindowExW", wt.HWND, wt.DWORD, wt.LPCWSTR,
                           wt.LPCWSTR, wt.DWORD, c_int, c_int, c_int, c_int,

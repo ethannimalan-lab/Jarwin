@@ -25,7 +25,7 @@ class FistScroll:
         return folded[0] and sum(folded) >= 3 and all(
             dist(p[i], center) < size for i in (8, 12, 16, 20))
 
-    def update(self, y, now):
+    def update(self, y, now, speed):
         self.y = y
         if now-self.since < .12:
             return
@@ -39,11 +39,16 @@ class FistScroll:
         self.label = "scroll down" if direction > 0 else "scroll up"
         # Camera rows increase downward. Emit one wheel event at a time,
         # independent of frame rate, with no queued events after release.
-        distance = min(1, (abs(delta)-self.dead_zone)/self.size)
-        rate = 2 + 8*distance
-        if (self.last_tick is not None and self.direction in (0, direction)
-                and now-self.last_tick < 1/rate - 1e-6):
-            return
-        self.last_tick = now
+        # The neutral band gates motion; measure from the original fist height.
+        distance = min(1, abs(delta)/(self.size + self.dead_zone))
+        interval = 1 / (10 * distance * speed)
+        if self.last_tick is not None and self.direction in (0, direction):
+            due = self.last_tick + interval
+            if now < due - 1e-6:
+                return
+            # Preserve fractional frames without accumulating a backlog.
+            self.last_tick = due if self.direction and now-due < interval else now
+        else:
+            self.last_tick = now
         self.direction = direction
         return self.label

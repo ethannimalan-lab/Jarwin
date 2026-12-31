@@ -1,93 +1,111 @@
-﻿# Jarwin V0.1
+﻿# Jarwin | Finger Mouse
 
-## Experimental finger mouse
+**Control the Windows 11 mouse with one hand and a webcam.** Point to move, pinch to click or drag, and close your fist to scroll. Finger Mouse is the main project in v0.2.0. The original [window controls](#window-controls) are still available as a separate mode.
 
-Try `.\run.bat --mouse --dry-run` first. Press Ctrl+Alt+G to enable simulation. Watch the aim percentages and last click. Quit with Ctrl+Alt+Q, then run `.\run.bat --mouse` for real control. Ctrl+Alt+X disables input.
+Jarwin runs locally with Python 3.12, MediaPipe Hand Landmarker, OpenCV, NumPy and native Windows APIs. Camera frames stay in memory. Setup downloads packages and a pretrained model. The running app does not save or upload video.
 
-Use one hand. Extend your index finger with your thumb apart until the preview says you can click. The central 68% of the camera maps to your primary display.
+## Quick start
 
-- **Light click** — Aim, bring thumb and index briskly together, then reopen. A partial pinch can click on reopening within 190 ms. The preview shows "Light click" or "Test tap". Your middle finger can stay relaxed.
-- **Click and drag** — Pinch thumb and index to press at the saved aim. Move your hand while pinched to drag and separate to drop. Losing tracking releases the button.
-- **Right click** — Start with your thumb away from your middle finger, then pinch those two together for 0.15 seconds.
-- **Scroll** — Focus a page and point over it. Close one fist at a comfortable height for about 0.12 seconds. Jarwin parks the cursor and shows two green lines around that starting height. Move the fist above the lines to scroll up or below to scroll down. Hold it there to keep scrolling. Greater distance means faster scrolling. Bring the orange dot between the lines to pause. Open your hand to exit. Closing again sets a new neutral height.
-- **Stricter clicks** — Set `mouse_light_taps = false` in config.toml and restart to require a close thumb-index pinch for 120 ms. This disables both partial taps and single-frame presses.
-
-Jarwin uses finger separation and closing speed to recover your aim from up to 300 ms of in-memory cursor history. Spread your fingers again before the next click. Lower your hand to pause. Clicks over Jarwin are skipped. Window gestures are suspended in this mode.
-
-To test without sending wheel events, start `.\run.bat --mouse --dry-run`, enable controls and look for `Test scroll up` or `Test scroll down`. In live mode keep the cursor outside the preview and release modifier keys. Changing focus or losing tracking cancels scrolling. Point at the page again before closing your fist. In config.toml, `scroll_notches = 1` sends one mouse wheel notch per tick. Use `2` for larger steps, `-1` for reversed direction or `0` to disable scrolling. Restart after changing settings. The distance in lines depends on Windows and the application.
-
-Quit and launch `.\run.bat` for normal window controls. To leave the experiment entirely, close Jarwin and run `git switch main`. The local feature branch retains the experiment.
-
-Jarwin controls the foreground Windows 11 application with a webcam. Video stays in memory. The runtime has no upload, recording, telemetry or model download step. Setup downloads Python wheels from PyPI and Google's pretrained MediaPipe Hand Landmarker float16 model, version 1, with a pinned SHA-256 checksum.
-
-## Start
-
-Open PowerShell in the project directory. Setup needs 64-bit Python 3.12 with the Windows Python launcher. Run setup once on a new installation, or again to verify dependencies and repair the model.
+Use Windows 11, a webcam and 64-bit Python 3.12 with the Windows Python launcher. Open PowerShell in the project folder. Run setup once, then try the preview without sending mouse input.
 
 ```powershell
 .\setup.bat
-.\run.bat
+.\run.bat --mouse --dry-run
 ```
 
-Double-clicking run.bat also works. The launcher uses the project virtual environment directly. To open the source in VS Code, run `code .`. The Python and Python Debugger extensions support the included test and launch settings. The first debug configuration runs safely in simulation.
+1. Press **Ctrl+Alt+G**. Check for **MOUSE TEST ON** and a hand skeleton in the preview.
+2. Aim at the middle of the frame and tap thumb to index. Check the **Last** field for the simulated action.
+3. Quit with **Ctrl+Alt+Q**, then launch live mouse control.
 
-| Command | Behavior |
+```powershell
+.\run.bat --mouse
+```
+
+**Controls start off every time.** Focus the app you want to use, then press **Ctrl+Alt+G**. Press **Ctrl+Alt+X** to disable input immediately. Tracking continues while disabled. Quit to release the camera. The launcher uses the project virtual environment automatically.
+
+## Finger Mouse gestures
+
+Keep one hand in view. Start with your index finger extended and thumb apart. The view is mirrored, and the middle 68% of the frame maps to your primary display.
+
+| To do this | Move your hand like this |
 | --- | --- |
-| `.\run.bat --dry-run` | Recognize and simulate actions. No Windows control. |
-| `.\run.bat --no-preview` | Keep tracking without a video window. Watch the terminal for status. |
-| `.\run.bat --dry-run --frames 180` | Stop automatically and report performance. |
-| `.\.venv\Scripts\python.exe -m unittest discover -v` | Run tests with Jarwin closed. No camera required. |
+| Move the pointer | Aim with your index fingertip. |
+| Left-click | Bring thumb and index together and reopen. A quick partial pinch can also click when you reopen. |
+| Drag and drop | Pinch fully, wait for **Left held**, move your hand, then spread your fingers. |
+| Right-click | Touch thumb to middle finger for about 0.15 seconds. |
+| Scroll | Point over the page, then close a fist for about 0.12 seconds. Move it vertically while keeping it closed. |
+| Exit scrolling | Open your hand. Close again at a different height to recenter. |
 
-**Controls start OFF.** Tracking runs while OFF so you can check poses and framing. Quit to release the camera. These shortcuts work while another application has focus.
+Jarwin uses up to 300 ms of recent cursor positions and the speed at which your fingers close to recover your aim before your fingertip bends. Separate your fingers between clicks. Losing tracking releases a held mouse button.
+
+### Scrolling by fist height
+
+The two green lines mark a pause zone around the height where you closed your fist. The orange dot tracks your hand. The cursor stays parked so the page remains under it.
+
+| Fist position | Default behavior |
+| --- | --- |
+| Above the lines | Scroll down the page |
+| Between the lines | Pause |
+| Below the lines | Scroll up the page |
+
+Hold your fist at the desired height for continuous scrolling. Outside the pause zone, doubling the distance from the starting height doubles the requested rate up to a cap of 1.22 palm lengths. Actual movement depends on camera frame rate, Windows wheel settings and the app. Switching focus or losing tracking cancels scrolling.
+
+### Shortcuts
 
 | Keys | Effect |
 | --- | --- |
-| Ctrl+Alt+G | Toggle gestures and reset recognition |
-| **Ctrl+Alt+X** | **Disable immediately, including during a drag** |
-| Ctrl+Alt+Q | Quit |
-| Esc | Quit when the preview has focus |
+| **Ctrl+Alt+G** | Toggle gesture input |
+| **Ctrl+Alt+X** | Emergency disable |
+| **Ctrl+Alt+Q** | Quit and release the webcam |
+| **Ctrl+Alt+I** | Reverse the scroll direction |
+| **Ctrl+Alt+=** | Increase scroll speed by 0.25x |
+| **Ctrl+Alt+-** | Decrease scroll speed by 0.25x |
 
-If a shortcut cannot register, Jarwin exits. Close any other Jarwin instance or application using those keys. Clicking the preview can focus it. Jarwin excludes windows owned by its Python process. Select your target application again before acting.
+Scroll shortcuts are active in mouse mode with scrolling enabled. The preview shows direction and speed. Use the equals key without Shift. Speed ranges from 0.25x to 4x. Shortcut changes last until you quit.
 
-## Physical test checklist
+## Settings and troubleshooting
 
-The preview stays on top. To switch targets, lower your hand, hold Alt and tap Tab until the desired app is highlighted, then release Alt. You can also click the app directly. Check Target before gesturing. Last shows the previous command, which may refer to a different window. The progress bar fills as you hold a pose.
+Edit [config.toml](config.toml) and restart to change the defaults.
 
-1. Start with `.\run.bat --dry-run`. Face the camera in good light. Hold your hand out so all knuckles and fingertips fit inside the frame. The view is mirrored by default. Press Ctrl+Alt+G and check for TEST ON. Watch the pose and Last fields as you try the actions below.
-2. Quit with Ctrl+Alt+Q. Run `.\run.bat`, open a disposable resizable window such as Notepad, focus it and press Ctrl+Alt+G. Release the keys before gesturing. Keep only one hand visible except for claps.
-3. For pointing, extend your index finger in the plane of the screen, curl the other fingers and keep the thumb clear of the index tip. Hold for about half a second. **Between actions show an open palm for about a second.** A lost hand does not count as release. Refocus the test window after minimization or if Windows opens Snap Assist.
+| Setting | Default | What to change |
+| --- | --- | --- |
+| `scroll_speed` | `1.5` | Set to `1.0` for the original rate. |
+| `scroll_notches` | `-1` | Negative inverts direction. Use `1` for fist up to scroll up, or `0` to disable. Magnitude controls wheel notches per tick. |
+| `mouse_light_taps` | `true` | Use `false` to require a close pinch for 120 ms. |
+| `camera` | `0` | Try `1` for another camera. |
+| `width`, `height`, `fps` | 640 x 480 at 30 FPS | Requested camera mode. The driver may choose another mode. |
+| `mirror` | `true` | Turn off if your camera driver already mirrors the image. |
+| `preview` | `true` | Turn off or launch with `.\run.bat --mouse --no-preview`. |
 
-| Gesture | Physical check |
+- **No input** — Check for **MOUSE ON**, release keyboard modifiers and aim outside the preview. Dry run only simulates commands. Elevated apps can block input.
+- **Camera disconnected** — Close competing camera apps, check Windows camera permissions and restart Jarwin. A lost camera stream can end the session.
+- **Shortcut unavailable** — Close other Jarwin instances or the app using that shortcut.
+- **Missed gestures** — Keep fingertips and wrist visible in even light. A pinch completed entirely between camera frames can be missed. Try dry run before changing detection, presence or tracking thresholds.
+
+## Window controls
+
+Running `.\run.bat` without `--mouse` starts the original window-control mode. Try `.\run.bat --dry-run` first. Select a resizable app, enable gestures and check **Target**. Show an open palm between actions.
+
+| Gesture | Result |
 | --- | --- |
-| Left, then right | Point toward each side separately. Windows should respond like Win+Left and Win+Right. Start from a floating window for each test because Windows cycles snap positions. |
-| Up | Point straight up. The window should maximize. |
-| Down | Point straight down. The window should minimize even when maximized. Restore it from the taskbar. |
-| Four diagonals | Point at each corner at roughly 45 degrees. Expect the corresponding quarter of the current monitor's work area. |
-| Pinch and drag | Start maximized. Bring thumb and index fingertips together away from the palm for about 0.3 seconds. The window should restore. Move slowly while pinched, then spread the fingers to drop. Try changing focus during a drag to check cancellation. |
-| Clap | Start with both palms visible at the same height, several palm lengths apart. Bring both hands briskly together horizontally within half a second. Separate and pause a second before repeating. Expect Win+D, then restoration. Leave the desktop focused between claps. Holding the hands close or moving just one should do nothing. |
+| Point left or right for about half a second | Windows snap shortcut |
+| Point up or down | Maximize or minimize |
+| Point diagonally | Place the window in the corresponding quarter of the work area |
+| Pinch and move | Restore if maximized and move the window on its current monitor |
+| Bring both hands briskly together | Toggle desktop visibility with Win+D |
+| Hold a V sign for 0.7 seconds | Open the Windows app switcher |
 
-4. Keep pointing for several seconds to check for a single action. Try typing normally. Press Ctrl+Alt+X during a drag and check that further movements have no effect. Quit before switching cameras or running tests.
+In the switcher, move the V left or right to change selection. Pinch to select or make a fist to cancel. Use Esc if Windows leaves the switcher open. Window gestures are suspended in mouse mode.
 
-## Configuration and feedback
+## Development and verification
 
-Edit config.toml and restart. Camera 0 requests 640Ã—480 at 30 FPS. Try camera 1 for the other device, or change width, height and fps together. The driver may negotiate a different mode. If the direction is reversed by a driver that already mirrors, set mirror to false. Set preview to false to hide it by default.
+Open the folder with `code .`. Close Jarwin before running tests because the suite registers global hotkeys.
 
-Detection, presence and tracking are MediaPipe confidence thresholds in (0, 1]. The model does not supply a confidence score for these rule-based gestures. Handedness probability would describe a different prediction. The preview displays the pose, activation, last dispatched action, processed FPS and mean processing time over roughly one second. Processing starts when OpenCV returns a frame and ends after recognition and dispatch. It excludes sensor and driver buffering, display rendering and Windows animation. FPS includes time spent rendering.
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+.\run.bat --mouse --dry-run --frames 120
+```
 
-Point and pinch holds, neutral release, cooldown, tracking loss tolerance and the clap window are in seconds. Increase point_hold or pinch_hold for fewer accidental actions. Increase drag_gain for more travel. A brief tracking loss pauses movement. A longer loss cancels dragging. Claps need two tracked palms during approach and can fail when one hides the other.
+Tests use synthetic hand landmarks, mocked mouse events and a hidden test window. The camera command reports measured throughput and mean time from frame read through processing, excluding camera buffering and display rendering. Neither check establishes physical gesture accuracy.
 
-## Limitations and troubleshooting
-
-- Close other camera apps if capture fails. Check Windows camera access for desktop applications. Camera numbering is driver dependent. DirectShow is tried first, then Media Foundation.
-- Native left and right shortcuts follow Windows Snap settings. Diagonal placement uses SetWindowPos and does not create Snap Groups. Application minimum sizes, window borders and elevated apps can limit movement. Dragging stays on the original monitor and uses relative motion.
-- Win+D can hide the preview as well. A second clap can restore it. The preview's Last field reports dispatch, not confirmation from the target app.
-- This working directory is under OneDrive. Jarwin does not configure sync. If OneDrive syncs Desktop, project files could be copied independently by OneDrive.
-- Tests use synthetic landmarks, mocks, a hidden test window and messages to Jarwin's own hotkey thread. They do not establish real gesture accuracy or inject shortcuts into your desktop.
-
-## Code map
-
-main.py connects camera.py, tracking.py, gestures.py, windows.py and preview.py. config.py validates config.toml. setup_model.py only runs during setup. Tests live under tests/.
-
-## Hands-free Alt+Tab
-
-Enable gestures, show an open palm to reset, then hold your index and middle fingers upright with the others curled for 0.7 seconds. Move the V left or right about one palm width. Keep it there to repeat every 0.45 seconds, or return to center to stop. Pinch for a quarter second to choose, or make a fist to cancel. Open your palm to reset afterward. Tracking loss over 0.7 seconds or a 15-second timeout cancels selection. If Windows uses an unrecognized switcher window, use Esc to dismiss it. Dry run simulates the mode without opening the Windows switcher.
+[Pointer recognition](pointer.py) and [fist scrolling](scroll.py) are separate from [tracking](tracking.py), [Windows input](windows.py) and the [preview](preview.py). See the [roadmap](ROADMAP.md) for planned work.

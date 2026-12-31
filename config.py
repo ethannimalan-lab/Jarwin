@@ -25,12 +25,16 @@ class Settings:
     clap_window: float
     drag_gain: float
     mouse_light_taps: bool = True
-    scroll_notches: int = 1
+    scroll_notches: int = -1
+    scroll_speed: float = 1.5
 
     def __post_init__(self):
         for key, kind in self.__annotations__.items():
             value = getattr(self, key)
-            if key == "scroll_notches":
+            if key == "scroll_speed":
+                if type(value) not in (int, float) or not .25 <= value <= 4:
+                    raise ValueError("scroll_speed must be between 0.25 and 4")
+            elif key == "scroll_notches":
                 if type(value) is not int or not -10 <= value <= 10:
                     raise ValueError("scroll_notches must be an integer from -10 to 10")
             elif kind is float:

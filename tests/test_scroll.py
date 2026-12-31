@@ -68,7 +68,25 @@ class FistTests(unittest.TestCase):
                 counts.append(self.events.count("scroll down"))
             self.assertLess(counts[0], counts[1])
             self.assertLess(counts[1], counts[2])
-            self.assertLessEqual(counts[2],10)
+            self.assertLessEqual(counts[2],15)
+
+    def test_rate_proportional_to_starting_height_offset(self):
+        from scroll import FistScroll
+        for sign in (-1, 1):
+            counts = []
+            for offset in (0, 30.5, 61, 122, 160):
+                fist = FistScroll(240, 100, 0)
+                counts.append(sum(bool(fist.update(240+sign*offset, 1+i/30, 1.5))
+                                  for i in range(120)))
+            self.assertEqual(counts, [0, 15, 30, 60, 60])
+
+    def test_default_speed(self):
+        from scroll import FistScroll
+        counts = []
+        for speed in (1, Pointer().scroll_speed):
+            fist = FistScroll(0, 50, 0)
+            counts.append(sum(bool(fist.update(65, 1+i/30, speed)) for i in range(30)))
+        self.assertEqual(counts, [10, 15])
 
     def test_tracking_jump_cancels_scroll(self):
         self.close()
