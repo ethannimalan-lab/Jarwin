@@ -197,16 +197,19 @@ cursor_pos = bind("GetCursorPos", w.BOOL, ct.POINTER(w.POINT))
 
 
 class Mouse:
-    def __init__(self, dry):
+    def __init__(self, dry, scroll_notches=3):
         self.dry = dry
+        self.scroll_notches = scroll_notches
         self.held = False
         self.last = None
         self.width = user.GetSystemMetrics(0)
         self.height = user.GetSystemMetrics(1)
 
-    def button(self, flags):
+    def button(self, flags, data=0):
         if not self.dry:
             event = Input()
+            # MOUSEINPUT stores signed wheel delta in mouseData, then dwFlags.
+            ct.c_int32.from_buffer(event, Input.key.offset+8).value = data
             w.DWORD.from_buffer(event, Input.key.offset+12).value = flags
             checked(send(1, ct.byref(event), ct.sizeof(Input)) == 1)
 
@@ -219,6 +222,12 @@ class Mouse:
         if action == "release":
             self.close()
             return "Released"
+        wheel = action in ("scroll up", "scroll down")
+        if wheel:
+            if self.held or not self.scroll_notches:
+                return
+            steps = self.scroll_notches * (1 if action == "scroll up" else -1)
+            action = "scroll up" if steps > 0 else "scroll down"
         if action in ("press", "tap"):
             self.execute("move", pos)
         x, y = round(pos[0]*(self.width-1)), round(pos[1]*(self.height-1))
@@ -239,6 +248,11 @@ class Mouse:
             return "Skipped: aim outside preview"
         if any(user.GetAsyncKeyState(k) & 0x8000 for k in (1,2,16,17,18,91,92)):
             return "Skipped: release keys and buttons"
+        if wheel:
+            if not target():
+                return "Skipped: focus the page"
+            self.button(0x0800, 120*steps)  # MOUSEEVENTF_WHEEL
+            return action
         if action in ("press", "tap"):
             self.button(2)
             self.held = True

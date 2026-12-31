@@ -9,9 +9,12 @@ Use one hand. Extend your index finger with your thumb apart until the preview s
 - **Light click** — Aim, bring thumb and index briskly together, then reopen. A partial pinch can click on reopening within 190 ms. The preview shows "Light click" or "Test tap". Your middle finger can stay relaxed.
 - **Click and drag** — Pinch more closely to press, move your whole hand while pinched, then separate to drop. A rapid near-contact pinch can press immediately. Losing tracking releases the button.
 - **Right click** — Start with your thumb away from your middle finger, then pinch those two together for 0.15 seconds.
+- **Scroll** — Focus a scrollable page and aim the cursor over it. Open one hand with all four fingers extended and the thumb out. Flick your whole hand vertically about one palm length in a quick stroke, keeping the wrist in view. Up scrolls toward the top, down toward the bottom. Return to center and pause briefly before repeating. Jarwin parks the cursor during the flick and ignores the return stroke. Keep the other fingers curled for ordinary pointing.
 - **Stricter clicks** — Set `mouse_light_taps = false` in config.toml and restart to require a close thumb-index pinch for 120 ms. This disables both partial taps and single-frame presses.
 
 Jarwin uses finger separation and closing speed to recover your aim from up to 300 ms of in-memory cursor history. Spread your fingers again before the next click. Lower your hand to pause. Clicks over Jarwin are skipped. Window gestures are suspended in this mode.
+
+To test scrolling without sending wheel events, start `.\run.bat --mouse --dry-run`, enable controls and look for `Test scroll up` or `Test scroll down` once per flick. In live mode keep the cursor outside the preview and release modifier keys. The default `scroll_notches = 3` in config.toml sends three mouse wheel notches per flick. Use `1` for finer control, `-3` for reversed direction or `0` to disable scrolling. Restart after changing settings. The distance in lines depends on Windows and the application.
 
 Quit and launch `.\run.bat` for normal window controls. To leave the experiment entirely, close Jarwin and run `git switch main`. The local feature branch retains the experiment.
 

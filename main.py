@@ -21,7 +21,7 @@ def run(args):
     preview = cfg.preview and not args.no_preview
     dpi_aware(-4)
     cv2.setNumThreads(1)
-    mouse = Mouse(args.dry_run) if args.mouse else None
+    mouse = Mouse(args.dry_run, cfg.scroll_notches) if args.mouse else None
     windows = Windows(cfg.drag_gain, args.dry_run)
     print("Ctrl+Alt+G toggle | Ctrl+Alt+X disable | Ctrl+Alt+Q quit", flush=True)
     if args.dry_run:
@@ -43,7 +43,7 @@ def run(args):
                 state = keys.state
                 enabled = state[0]
                 recognizer = Recognizer(cfg)
-                pointer = Pointer(cfg.mouse_light_taps)
+                pointer = Pointer(cfg.mouse_light_taps, cfg.scroll_notches != 0)
                 mode_prefix = 'MOUSE ' if mouse else ''
                 windows.drag = None
                 mode = mode_prefix + ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")

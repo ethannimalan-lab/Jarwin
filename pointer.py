@@ -3,11 +3,13 @@ from math import dist
 from collections import deque
 import numpy as np
 from gestures import palm
+from scroll import Flick
 
 
 class Pointer:
-    def __init__(self, light_taps=True):
+    def __init__(self, light_taps=True, scrolling=True):
         self.light_taps = light_taps
+        self.flick = Flick() if scrolling else None
         self.label = "idle"
         self.pos = self.previous = self.last = None
         self.pending = self.aim = None
@@ -20,7 +22,7 @@ class Pointer:
 
     def reset(self):
         release = self.held
-        self.__init__(self.light_taps)
+        self.__init__(self.light_taps, self.flick is not None)
         return "release" if release else None
 
     def finish(self, t):
@@ -85,6 +87,18 @@ class Pointer:
         gap = dist(p[4],p[8])/size
         middle = dist(p[4],p[12])/size
         point = np.clip((p[8]/dimensions - .16)/.68, 0, 1)
+
+        if self.flick and not self.held:
+            was_moving = self.flick.moving
+            wheel = self.flick.update(p, center, size, t)
+            if self.flick.moving:
+                if not was_moving:
+                    self.finish(t)
+                self.label = wheel or ("settle" if self.flick.fired is not None else "flick")
+                return wheel
+            if was_moving:
+                self.finish(t)
+                self.label = "settle"
 
         if self.held:
             if gap > .42:

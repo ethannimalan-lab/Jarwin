@@ -33,6 +33,8 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
         hint = "Extend index and spread thumb to aim"
         if r.held:
             hint = "Left held - move to drag, spread to release"
+        elif r.flick and r.flick.moving:
+            hint = "Let hand settle" if r.flick.fired is not None else "Flick up or down"
         elif r.tap_time is not None:
             hint = "Open thumb and index to finish the click"
         elif r.ready:
@@ -63,7 +65,8 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
     if "MOUSE" in status:
         text = "No hand" if r.pos is None else f"Aim: {r.pos[0]:.0%} across, {r.pos[1]:.0%} down"
         line(51, text, size=.62)
-        line(77, "Thumb + index: left click    Thumb + middle: right click")
+        line(77, "Index: left click   Middle: right click" +
+             ("   Open hand: flick" if r.flick else ""))
     else:
         line(51, "Target: " + title, size=.62)
         line(77, "Switch: hold two fingers up (V) or use Alt+Tab", (245, 204, 136))
