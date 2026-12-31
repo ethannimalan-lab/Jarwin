@@ -31,8 +31,10 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
         hint = "Press Ctrl+Alt+G to enable gestures"
     elif "MOUSE" in status:
         hint = "Extend index and spread thumb to aim"
-        if r.ready:
-            hint = "Pinch briefly to click, then spread thumb again"
+        if r.held:
+            hint = "Left held - move to drag, spread to release"
+        elif r.ready:
+            hint = "Pinch to click or hold to drag"
     elif switch_hint:
         hint = switch_hint
     elif not hwnd:

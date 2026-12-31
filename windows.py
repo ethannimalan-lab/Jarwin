@@ -199,11 +199,28 @@ cursor_pos = bind("GetCursorPos", w.BOOL, ct.POINTER(w.POINT))
 class Mouse:
     def __init__(self, dry):
         self.dry = dry
+        self.held = False
         self.last = None
         self.width = user.GetSystemMetrics(0)
         self.height = user.GetSystemMetrics(1)
 
+    def button(self, flags):
+        if not self.dry:
+            event = Input()
+            w.DWORD.from_buffer(event, Input.key.offset+12).value = flags
+            checked(send(1, ct.byref(event), ct.sizeof(Input)) == 1)
+
+    def close(self):
+        if self.held:
+            self.button(4)
+            self.held = False
+
     def execute(self, action, pos):
+        if action == "release":
+            self.close()
+            return "Released"
+        if action == "press":
+            self.execute("move", pos)
         x, y = round(pos[0]*(self.width-1)), round(pos[1]*(self.height-1))
         if action == "move":
             if not self.dry:
@@ -211,6 +228,7 @@ class Mouse:
             self.last = (x,y)
             return
         if self.dry:
+            self.held = action == "press"
             return "Test " + action
         point = w.POINT()
         checked(cursor_pos(ct.byref(point)))
@@ -221,14 +239,10 @@ class Mouse:
             return "Skipped: aim outside preview"
         if any(user.GetAsyncKeyState(k) & 0x8000 for k in (1,2,16,17,18,91,92)):
             return "Skipped: release keys and buttons"
-        down = 2 if action == "left click" else 8
-        # MOUSEINPUT has dx, dy, mouseData, dwFlags at offsets 0, 4, 8, 12.
-        events = (Input*2)()
-        for event, flags in zip(events, (down, down*2)):
-            w.DWORD.from_buffer(event, Input.key.offset+12).value = flags
-        sent = send(2, events, ct.sizeof(Input))
-        if sent != 2:
-            if sent:
-                send(1, ct.byref(events[1]), ct.sizeof(Input))
-            raise RuntimeError("Mouse input blocked")
-        return action
+        if action == "press":
+            self.button(2)
+            self.held = True
+            return "Left down"
+        self.button(8)
+        self.button(16)
+        return "Right click"

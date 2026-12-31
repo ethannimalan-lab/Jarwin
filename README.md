@@ -4,7 +4,7 @@
 
 Try `.\run.bat --mouse --dry-run` first. Press Ctrl+Alt+G to enable simulation. Watch the aim percentages and last click. Quit with Ctrl+Alt+Q, then run `.\run.bat --mouse` for real control. Ctrl+Alt+X disables input.
 
-Use one hand. Extend the index finger with thumb apart for 0.2 seconds. The central 68% of the camera maps to the primary display. Pinch thumb and index for a left click or thumb and middle for a right click for about 0.15 seconds. Spread again before another click. Lower your hand to pause. Clicks over Jarwin are skipped. Window gestures are suspended in this mode.
+Use one hand. Extend the index finger with thumb apart for 0.2 seconds. The central 68% of the camera maps to the primary display. The cursor follows your index fingertip. Touch thumb to index for at least 0.05 seconds then open to click. Stay pinched and move to drag, then separate to drop. Losing tracking also drops the item. Thumb and middle finger held together for 0.15 seconds right-click. Spread again before another click. Lower your hand to pause. Clicks over Jarwin are skipped. Window gestures are suspended in this mode.
 
 Quit and launch `.\run.bat` for normal window controls. To leave the experiment entirely, close Jarwin and run `git switch main`. The local feature branch retains the experiment.
 

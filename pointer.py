@@ -1,4 +1,4 @@
-"""Finger mouse recognition. Coordinates are mirrored by the camera pipeline."""
+"""Index fingertip tracking in mirrored image coordinates."""
 from math import dist
 import numpy as np
 from gestures import palm
@@ -7,54 +7,61 @@ from gestures import palm
 class Pointer:
     def __init__(self):
         self.label = "idle"
-        self.pos = None
-        self.pending = None
-        self.aim = None
-        self.previous = None
-        self.last = None
-        self.ready = False
-        self.until = 0
+        self.pos = self.previous = self.last = None
+        self.pending = self.aim = None
+        self.ready = self.held = False
+
+    def reset(self):
+        release = self.held
+        self.__init__()
+        return "release" if release else None
 
     def update(self, hands, t, dimensions):
         if len(hands) != 1:
-            self.__init__()
-            return
+            return self.reset()
         p = hands[0]
         center, size = palm(p)
-        if (self.last is None or t-self.last > .18 or
-                dist(center, self.previous) > size):
-            self.__init__()
+        if self.last is not None and (t-self.last > .18 or dist(center,self.previous) > size):
+            return self.reset()
         self.last, self.previous = t, center
-        index, middle = (dist(p[4], p[i])/size for i in (8,12))
-        if min(index, middle) > .47 and dist(p[8], p[5]) > .75*size:
-            self.pending = None
-            if self.aim is None:
-                self.aim = t
-            self.ready = t-self.aim >= .18 and t >= self.until
-            self.label = "aim" if self.ready else "steady"
-            point = np.clip((p[8]/dimensions - .16)/.68, 0, 1)
-            if self.pos is None:
-                self.pos = point
+        gap = dist(p[4],p[8])/size
+        middle = dist(p[4],p[12])/size
+        point = np.clip((p[8]/dimensions - .16)/.68, 0, 1)
+
+        if self.held:
+            if gap > .42:
+                return self.reset()
+            # Ignore small tremors during taps, then follow the fingertip continuously.
+            if self.label == "held" and dist(point,self.origin) < .012:
+                return
+            self.label = "dragging"
+        else:
+            self.label = "aim"
+            if min(gap,middle) > .43:
+                if self.aim is None:
+                    self.aim = t
+                self.ready = t-self.aim >= .10
             else:
-                delta = dist(point, self.pos)
-                if delta > .002:
-                    self.pos += min(.8, .22+5*delta)*(point-self.pos)
-            return "move"
-        self.aim = None
-        self.label = "paused"
-        if not self.ready:
-            return
-        if min(index, middle) < .24 and abs(index-middle) > .09:
-            action = "left click" if index < middle else "right click"
-            self.label = action
+                self.aim = None
+            action = None
+            if self.ready and gap < .24:
+                action = "press"
+            elif self.ready and middle < .22 and gap > .32:
+                action = "right click"
             if action != self.pending:
                 self.pending, self.start = action, t
-            elif t-self.start >= .13:
+            if action and t-self.start >= (.05 if action == "press" else .15):
                 self.ready = False
-                self.until = t+.35
                 self.pending = None
+                self.held = action == "press"
+                self.origin = point
+                self.label = "held" if self.held else action
+                self.pos = point
                 return action
+        if self.pos is None:
+            self.pos = point
         else:
-            self.pending = None
-            if min(index, middle) > .47:
-                self.ready = False
+            delta = dist(point,self.pos)
+            if delta > .0015:
+                self.pos += min(.85,.32+6*delta)*(point-self.pos)
+        return "move"

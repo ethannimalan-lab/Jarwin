@@ -1,6 +1,6 @@
 """Jarwin desktop application. No network or frame storage."""
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 from time import perf_counter
 
 import cv2
@@ -30,13 +30,15 @@ def run(args):
     if preview and not mouse:
         cv2.namedWindow("Jarwin 0.1", cv2.WINDOW_AUTOSIZE)
         cv2.setWindowProperty("Jarwin 0.1", cv2.WND_PROP_TOPMOST, 1)
-    with Shortcuts() as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector:
+    with Shortcuts() as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector, (closing(mouse) if mouse else nullcontext()):
         state = None
         count = samples = 0
         total = elapsed_ms = fps = avg = 0
         last_frame = perf_counter()
         while not keys.quit.is_set():
             if state != keys.state:
+                if mouse:
+                    mouse.close()
                 selector.close()
                 state = keys.state
                 enabled = state[0]
@@ -47,6 +49,9 @@ def run(args):
                 mode = mode_prefix + ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")
                 print(mode, flush=True)
             sample = camera.read()
+            if mouse and mouse.held and perf_counter()-last_frame > .18:
+                mouse.close()
+                pointer.reset()
             if sample is None:
                 if perf_counter()-last_frame > (3 if count else 20):
                     raise RuntimeError("Camera timed out. Try another camera index.")
@@ -64,15 +69,26 @@ def run(args):
             if preview:
                 title = "Simulation only" if args.dry_run else window_title(hwnd)
             if mouse:
+                if perf_counter()-captured >= cfg.lost:
+                    mouse.close()
+                    pointer.reset()
+                    continue
                 action = pointer.update(hands, captured, frame.shape[1::-1])
+                if action == "release":
+                    mouse.close()
+                    last = "Released"
+                    action = None
                 if (enabled and action and state == keys.state and not keys.quit.is_set()
                         and perf_counter()-captured < cfg.lost):
                     try:
                         result = mouse.execute(action, pointer.pos)
+                        if action == "press" and not mouse.held:
+                            pointer.reset()
                         if result:
                             last = result
                             print(last, flush=True)
                     except (OSError, RuntimeError) as error:
+                        mouse.close()
                         pointer = Pointer()
                         last = str(error)
             else:
