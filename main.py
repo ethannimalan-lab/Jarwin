@@ -6,6 +6,8 @@ from time import perf_counter
 import cv2
 
 from camera import Camera
+from pointer import Pointer
+from windows import Mouse
 from selector import Selector
 from config import load
 from gestures import Recognizer
@@ -19,12 +21,13 @@ def run(args):
     preview = cfg.preview and not args.no_preview
     dpi_aware(-4)
     cv2.setNumThreads(1)
+    mouse = Mouse(args.dry_run) if args.mouse else None
     windows = Windows(cfg.drag_gain, args.dry_run)
     print("Ctrl+Alt+G toggle | Ctrl+Alt+X disable | Ctrl+Alt+Q quit", flush=True)
     if args.dry_run:
         print("Dry run: no window actions.")
     last = "No commands yet"
-    if preview:
+    if preview and not mouse:
         cv2.namedWindow("Jarwin 0.1", cv2.WINDOW_AUTOSIZE)
         cv2.setWindowProperty("Jarwin 0.1", cv2.WND_PROP_TOPMOST, 1)
     with Shortcuts() as keys, closing(Tracker(cfg)) as tracker, Camera(cfg) as camera, closing(Selector(args.dry_run)) as selector:
@@ -38,8 +41,10 @@ def run(args):
                 state = keys.state
                 enabled = state[0]
                 recognizer = Recognizer(cfg)
+                pointer = Pointer()
+                mode_prefix = 'MOUSE ' if mouse else ''
                 windows.drag = None
-                mode = ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")
+                mode = mode_prefix + ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")
                 print(mode, flush=True)
             sample = camera.read()
             if sample is None:
@@ -58,29 +63,42 @@ def run(args):
             hwnd = 1 if args.dry_run else target(desktop=len(hands) == 2)
             if preview:
                 title = "Simulation only" if args.dry_run else window_title(hwnd)
-            try:
-                selecting = (enabled and state == keys.state and not keys.quit.is_set()
-                             and perf_counter()-captured < cfg.lost
-                             and selector.update(hands, captured, recognizer))
-            except RuntimeError as error:
-                last = str(error)
-                selecting = True
-                recognizer.release(captured)
-            action = None if selecting or selector.active else recognizer.update(
-                hands, captured, hwnd, frame.shape[1::-1])
-            if (enabled and action and state == keys.state and not keys.quit.is_set()
-                    and perf_counter()-captured < cfg.lost):
+            if mouse:
+                action = pointer.update(hands, captured, frame.shape[1::-1])
+                if (enabled and action and state == keys.state and not keys.quit.is_set()
+                        and perf_counter()-captured < cfg.lost):
+                    try:
+                        result = mouse.execute(action, pointer.pos)
+                        if result:
+                            last = result
+                            print(last, flush=True)
+                    except (OSError, RuntimeError) as error:
+                        pointer = Pointer()
+                        last = str(error)
+            else:
                 try:
-                    executed = windows.execute(action, hwnd, recognizer.point)
-                    if executed and action not in ("move", "release"):
-                        if preview:
-                            last = "Desktop toggle" if action == "clap" else f"{windows.last}  /  {title}"
-                        print("Last:", windows.last, flush=True)
-                except (OSError, RuntimeError) as error:
-                    windows.drag = None
+                    selecting = (enabled and state == keys.state and not keys.quit.is_set()
+                                 and perf_counter()-captured < cfg.lost
+                                 and selector.update(hands, captured, recognizer))
+                except RuntimeError as error:
+                    last = str(error)
+                    selecting = True
                     recognizer.release(captured)
-                    last = f"Skipped: {error}"
-                    print("Action skipped:", error, flush=True)
+                action = None if selecting or selector.active else recognizer.update(
+                    hands, captured, hwnd, frame.shape[1::-1])
+                if (enabled and action and state == keys.state and not keys.quit.is_set()
+                        and perf_counter()-captured < cfg.lost):
+                    try:
+                        executed = windows.execute(action, hwnd, recognizer.point)
+                        if executed and action not in ("move", "release"):
+                            if preview:
+                                last = "Desktop toggle" if action == "clap" else f"{windows.last}  /  {title}"
+                            print("Last:", windows.last, flush=True)
+                    except (OSError, RuntimeError) as error:
+                        windows.drag = None
+                        recognizer.release(captured)
+                        last = f"Skipped: {error}"
+                        print("Action skipped:", error, flush=True)
             now = perf_counter()
             ms = (now-captured)*1000
             if not count:
@@ -94,7 +112,7 @@ def run(args):
                 fps, avg = samples/(now-start), total/samples
                 start = now
                 samples = total = 0
-            if preview and not display(frame, hands, mode, recognizer, last, fps,
+            if preview and not display(frame, hands, mode, pointer if mouse else recognizer, last, fps,
                                        avg or ms, title, enabled, hwnd, captured, selector.hint):
                 break
             if args.frames and count >= args.frames:
@@ -106,6 +124,7 @@ def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mouse", action="store_true", help="experimental finger mouse")
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--dry-run", action="store_true", help="simulate all window actions")
     parser.add_argument("--frames", type=int, default=0, help="stop after N processed frames")

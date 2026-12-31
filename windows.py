@@ -190,3 +190,45 @@ def window_title(hwnd):
 
 
 get_title = bind("GetWindowTextW", ct.c_int, w.HWND, w.LPWSTR, ct.c_int)
+
+
+window_at = bind("WindowFromPoint", w.HWND, w.POINT)
+cursor_pos = bind("GetCursorPos", w.BOOL, ct.POINTER(w.POINT))
+
+
+class Mouse:
+    def __init__(self, dry):
+        self.dry = dry
+        self.last = None
+        self.width = user.GetSystemMetrics(0)
+        self.height = user.GetSystemMetrics(1)
+
+    def execute(self, action, pos):
+        x, y = round(pos[0]*(self.width-1)), round(pos[1]*(self.height-1))
+        if action == "move":
+            if not self.dry:
+                checked(user.SetCursorPos(x, y))
+            self.last = (x,y)
+            return
+        if self.dry:
+            return "Test " + action
+        point = w.POINT()
+        checked(cursor_pos(ct.byref(point)))
+        hwnd = window_at(point)
+        pid = w.DWORD()
+        if (self.last != (point.x,point.y) or not hwnd or not pid_of(hwnd,ct.byref(pid))
+                or pid.value == os.getpid() or not foreground()):
+            return "Skipped: aim outside preview"
+        if any(user.GetAsyncKeyState(k) & 0x8000 for k in (1,2,16,17,18,91,92)):
+            return "Skipped: release keys and buttons"
+        down = 2 if action == "left click" else 8
+        # MOUSEINPUT has dx, dy, mouseData, dwFlags at offsets 0, 4, 8, 12.
+        events = (Input*2)()
+        for event, flags in zip(events, (down, down*2)):
+            w.DWORD.from_buffer(event, Input.key.offset+12).value = flags
+        sent = send(2, events, ct.sizeof(Input))
+        if sent != 2:
+            if sent:
+                send(1, ct.byref(events[1]), ct.sizeof(Input))
+            raise RuntimeError("Mouse input blocked")
+        return action

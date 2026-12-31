@@ -1,5 +1,13 @@
 # Jarwin V0.1
 
+## Experimental finger mouse
+
+Try `.\run.bat --mouse --dry-run` first. Press Ctrl+Alt+G to enable simulation. Watch the aim percentages and last click. Quit with Ctrl+Alt+Q, then run `.\run.bat --mouse` for real control. Ctrl+Alt+X disables input.
+
+Use one hand. Extend the index finger with thumb apart for 0.2 seconds. The central 68% of the camera maps to the primary display. Pinch thumb and index for a left click or thumb and middle for a right click for about 0.15 seconds. Spread again before another click. Lower your hand to pause. Clicks over Jarwin are skipped. Window gestures are suspended in this mode.
+
+Quit and launch `.\run.bat` for normal window controls. To leave the experiment entirely, close Jarwin and run `git switch main`. The local feature branch retains the experiment.
+
 Jarwin controls the foreground Windows 11 application with a webcam. Video stays in memory. The runtime has no upload, recording, telemetry or model download step. Setup downloads Python wheels from PyPI and Google's pretrained MediaPipe Hand Landmarker float16 model, version 1, with a pinned SHA-256 checksum.
 
 ## Start

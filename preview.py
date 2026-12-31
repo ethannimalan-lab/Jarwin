@@ -29,6 +29,10 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
     fraction = 0
     if not enabled:
         hint = "Press Ctrl+Alt+G to enable gestures"
+    elif "MOUSE" in status:
+        hint = "Extend index and spread thumb to aim"
+        if r.ready:
+            hint = "Pinch briefly to click, then spread thumb again"
     elif switch_hint:
         hint = switch_hint
     elif not hwnd:
@@ -51,8 +55,13 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
         hint = "Point with one finger or pinch to drag"
     line(23, f"{status}     Pose: {r.label}     {fps:.1f} FPS    {ms:.1f} ms",
          green if enabled else amber)
-    line(51, "Target: " + title, size=.62)
-    line(77, "Switch: hold two fingers up (V) or use Alt+Tab", (245, 204, 136))
+    if "MOUSE" in status:
+        text = "No hand" if r.pos is None else f"Aim: {r.pos[0]:.0%} across, {r.pos[1]:.0%} down"
+        line(51, text, size=.62)
+        line(77, "Thumb + index: left click    Thumb + middle: right click")
+    else:
+        line(51, "Target: " + title, size=.62)
+        line(77, "Switch: hold two fingers up (V) or use Alt+Tab", (245, 204, 136))
     line(106, hint, green if enabled and hwnd else amber, .59)
     cv2.rectangle(panel, (14,h+114), (624,h+117), (69,58,50), -1)
     if fraction:
