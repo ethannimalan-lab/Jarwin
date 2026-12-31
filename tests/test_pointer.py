@@ -30,7 +30,7 @@ class PointerTests(unittest.TestCase):
     def test_relaxed_middle_finger_does_not_block_index(self):
         for fps in (18, 30, 60):
             self.assertEqual(self.sequence([.62]*6 + [.47,.2,.2,.2,.62],
-                                           fps, relaxed=True), ["press","release"])
+                                           fps, relaxed=True), ["tap"])
 
     def test_tap_disabled_and_repeated(self):
         tap = [.72]*8 + [.57,.34,.58,.72]
@@ -40,7 +40,7 @@ class PointerTests(unittest.TestCase):
     def test_strict_click_needs_sustained_contact(self):
         self.assertEqual(self.sequence([.7]*6 + [.12,.7], light_taps=False), [])
         self.assertEqual(self.sequence([.7]*6 + [.12]*6 + [.7], light_taps=False),
-                         ["press", "release"])
+                         ["tap"])
 
     def test_light_tap_uses_aim_before_downward_motion(self):
         r = Pointer()
@@ -102,7 +102,8 @@ class PointerTests(unittest.TestCase):
         target = r.pos.copy()
         frame(.20, .79, 26)
         self.assertGreater(r.pos[1], target[1])
-        self.assertEqual(frame(.24, .21, 45), "press")
+        self.assertIsNone(frame(.24, .21, 45))
+        self.assertEqual(frame(.28, .80, 45), "tap")
         self.assertTrue((r.pos == target).all())
 
     def test_finger_curl_does_not_move_click_or_start_drag(self):
@@ -116,12 +117,12 @@ class PointerTests(unittest.TestCase):
         self.assertIsNone(pointer.update([p], .19, (640,480)))
         p[8] -= [14, 0]
         p[4] = p[8]
-        self.assertEqual(pointer.update([p], .24, (640,480)), "press")
+        self.assertIsNone(pointer.update([p], .24, (640,480)))
         self.assertIsNone(pointer.update([p], .31, (640,480)))
         p[[4,8]] -= [18, 0]
         self.assertIsNone(pointer.update([p], .37, (640,480)))
         self.assertTrue((pointer.pos == aim).all())
-        self.assertEqual(pointer.update([hand()], .42, (640,480)), "release")
+        self.assertEqual(pointer.update([hand()], .42, (640,480)), "tap")
         self.assertIsNone(pointer.update([hand()], .48, (640,480)))
         self.assertTrue((pointer.pos == aim).all())
 
@@ -150,10 +151,11 @@ class PointerTests(unittest.TestCase):
             for t in (0,.1,.2):
                 pointer.update([p],t,(640,480))
             p[4] = p[8]
-            self.assertEqual(pointer.update([p],.25,(640,480)), "press")
+            self.assertIsNone(pointer.update([p],.25,(640,480)))
             self.assertIsNone(pointer.update([p],.33,(640,480)))
             x = pointer.pos[0]
-            self.assertEqual(pointer.update([p+[24,0]],.4,(640,480)), "move")
+            self.assertEqual(pointer.update([p+[24,0]],.4,(640,480)), "press")
+            self.assertEqual(pointer.update([p+[24,0]],.43,(640,480)), "move")
             self.assertGreater(pointer.pos[0], x)
             self.assertEqual(pointer.update([] if loss else [hand()],.45,(640,480)), "release")
             self.assertFalse(pointer.held)
@@ -167,9 +169,9 @@ class PointerTests(unittest.TestCase):
             aim = r.pos.copy()
             p[8,1] += 13
             p[4] = p[8] + [0,-14]
-            self.assertEqual(r.update([p],8/fps,(640,480)), "press")
+            self.assertIsNone(r.update([p],8/fps,(640,480)))
             self.assertTrue((r.pos == aim).all())
-            self.assertEqual(r.update([hand(shape="open")],9/fps,(640,480)), "release")
+            self.assertEqual(r.update([hand(shape="open")],9/fps,(640,480)), "tap")
 
     def test_fast_motion_without_closure(self):
         r = Pointer()
