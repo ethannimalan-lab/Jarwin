@@ -1,14 +1,8 @@
-﻿# Jarwin | Mouse and Window Control
+﻿# Jarwin | Finger Mouse for Windows 11
 
-Control your Windows 11 desktop with a webcam. Jarwin has two modes with a shared desktop gesture. Switch with **Ctrl+Alt+M** while it runs.
+Use a webcam to move the cursor with your index finger, pinch to click and drag, and scroll by raising or lowering a closed fist. **Mouse control starts by default.**
 
-| | Mouse | Windows |
-| --- | --- | --- |
-| Start | `.\run.bat --mouse` | `.\run.bat --windows` |
-| Point | Move the cursor | Snap, maximize or minimize a window |
-| Pinch | Click or drag an item | Grab and move a window |
-| Other gestures | Make a fist to scroll | Hold a V sign to switch apps |
-| Clap in either mode | Show or restore the desktop | Show or restore the desktop |
+Clap to show or restore the desktop at any time while gestures are enabled. For occasional [window snapping](#optional-window-controls), press **Ctrl+Alt+M**. The [roadmap](ROADMAP.md) describes the goal of bringing these actions together in one mode.
 
 Jarwin uses Python 3.12, MediaPipe Hand Landmarker, OpenCV, NumPy and native Windows APIs. Setup downloads packages and a pretrained model. Camera frames stay in memory and the app does not save or upload video.
 
@@ -21,32 +15,15 @@ Use Windows 11, a webcam and 64-bit Python 3.12 with the Windows Python launcher
 .\run.bat --dry-run
 ```
 
-1. Press **Ctrl+Alt+G** to enable simulated gestures. The preview starts in Windows mode. Point with one finger and watch the hold indicator.
-2. Press **Ctrl+Alt+M** for Mouse mode. Try aiming, pinching and scrolling. Switching modes ends any drag and keeps the current on/off setting.
-3. Press **Ctrl+Alt+Q** to quit. Start either live mode using the commands above. Running `.\run.bat` alone still starts Windows mode.
+1. Press **Ctrl+Alt+G** to enable simulated gestures. Look for **MOUSE TEST ON**.
+2. Point, tap your thumb and index finger together, then try scrolling with a fist. Check the preview for the detected action.
+3. Quit the simulation with **Ctrl+Alt+Q**. Launch the live mouse with the command below or double-click `run.bat`.
+
+```powershell
+.\run.bat
+```
 
 **Controls start off.** Focus the app you want to control and press **Ctrl+Alt+G**. **Ctrl+Alt+X** disables input immediately. Quit to release the camera.
-
-## Clap in either mode
-
-With another application focused, hold both hands apart at the same height, then bring both briskly together within half a second. Jarwin sends **Win+D** to show the desktop. Separate your hands, pause for a second and clap again to restore your previous window layout. Windows restores each window to its earlier size and position. To maximize a single window, point up in Windows mode.
-
-Keep both palms visible as they approach. Holding them close together or moving only one hand does not trigger the shortcut. Bringing a second hand into Mouse mode stops pointer input and releases any held mouse button. The desktop shortcut may hide the preview too. Leave the desktop focused for the second clap.
-
-## Windows mode
-
-Focus a resizable app and check **Target**. Show an open palm between actions. The preview stays on top in this mode.
-
-| Gesture | Result |
-| --- | --- |
-| Point left or right for about half a second | Windows snap shortcut |
-| Point up or down | Maximize or minimize |
-| Point diagonally | Place the window in the corresponding quarter of the work area |
-| Pinch and move | Restore if maximized and move the window on its current monitor |
-| Bring both hands briskly together | Toggle desktop visibility with Win+D |
-| Hold a V sign for 0.7 seconds | Open the Windows app switcher |
-
-In the switcher, move the V left or right to change selection. Pinch to select or make a fist to cancel. Use Esc if Windows leaves the switcher open. Window gestures are suspended in mouse mode.
 
 ## Mouse mode
 
@@ -74,6 +51,29 @@ The two green lines mark a pause zone around the height where you closed your fi
 | Below the lines | Scroll up the page |
 
 Hold your fist at the desired height for continuous scrolling. Outside the pause zone, doubling the distance from the starting height doubles the requested rate up to a cap of 1.22 palm lengths. Actual movement depends on camera frame rate, Windows wheel settings and the app. Switching focus or losing tracking cancels scrolling.
+
+## Clap in either mode
+
+With another application focused, hold both hands apart at the same height, then bring both briskly together within half a second. Jarwin sends **Win+D** to show the desktop. Separate your hands, pause for a second and clap again to restore your previous window layout. Windows restores each window to its earlier size and position. To maximize a single window, point up in Windows mode.
+
+Keep both palms visible as they approach. Holding them close together or moving only one hand does not trigger the shortcut. Bringing a second hand into Mouse mode stops pointer input and releases any held mouse button. The desktop shortcut may hide the preview too. Leave the desktop focused for the second clap.
+
+## Optional window controls
+
+Press **Ctrl+Alt+M** to switch to Windows mode and again to return to the mouse. Switching ends a drag and preserves the on/off setting. To start directly in Windows mode, run `.\run.bat --windows`.
+
+Focus a resizable app and check **Target**. Show an open palm between actions. The preview stays on top in this mode.
+
+| Gesture | Result |
+| --- | --- |
+| Point left or right for about half a second | Windows snap shortcut |
+| Point up or down | Maximize or minimize |
+| Point diagonally | Place the window in the corresponding quarter of the work area |
+| Pinch and move | Restore if maximized and move the window on its current monitor |
+| Bring both hands briskly together | Toggle desktop visibility with Win+D |
+| Hold a V sign for 0.7 seconds | Open the Windows app switcher |
+
+In the switcher, move the V left or right to change selection. Pinch to select or make a fist to cancel. Use Esc if Windows leaves the switcher open. Snapping is disabled in Mouse mode. Clapping works in both modes.
 
 ## Shared shortcuts
 

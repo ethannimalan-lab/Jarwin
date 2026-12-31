@@ -8,6 +8,11 @@ from tests.test_gestures import hand
 
 
 class Modes(unittest.TestCase):
+    def test_mouse_default_and_window_opt_in(self):
+        for args in ([], ["--dry-run"], ["--mouse"]):
+            self.assertTrue(main.parse_args(args).mouse)
+        self.assertFalse(main.parse_args(["--windows"]).mouse)
+
     def test_clap_and_restore_in_both_modes(self):
         apart = [hand(x=170), hand(x=350)]
         stroke = [[hand(x=170+i*15), hand(x=350-i*15)] for i in range(5)]

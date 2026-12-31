@@ -164,16 +164,21 @@ def run(args):
                   f"mean processing {elapsed_ms/count:.1f} ms/frame")
 
 
-if __name__ == "__main__":
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--mouse", action="store_true", help="start in Mouse mode")
-    modes.add_argument("--windows", action="store_true", help="start in Windows mode (default)")
+    modes.add_argument("--mouse", action="store_true", help="start in Mouse mode (default)")
+    modes.add_argument("--windows", dest="mouse", action="store_false", help="start with window controls")
+    parser.set_defaults(mouse=True)
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--dry-run", action="store_true", help="simulate all window actions")
     parser.add_argument("--frames", type=int, default=0, help="stop after N processed frames")
+    return parser.parse_args(argv)
+
+
+if __name__ == "__main__":
     try:
-        run(parser.parse_args())
+        run(parse_args())
     except KeyboardInterrupt:
         pass
     except (OSError, RuntimeError, ValueError, TypeError, cv2.error) as error:
