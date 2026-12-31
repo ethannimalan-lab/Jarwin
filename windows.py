@@ -197,7 +197,7 @@ cursor_pos = bind("GetCursorPos", w.BOOL, ct.POINTER(w.POINT))
 
 
 class Mouse:
-    def __init__(self, dry, scroll_notches=3):
+    def __init__(self, dry, scroll_notches=1):
         self.dry = dry
         self.scroll_notches = scroll_notches
         self.held = False

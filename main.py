@@ -44,6 +44,7 @@ def run(args):
                 enabled = state[0]
                 recognizer = Recognizer(cfg)
                 pointer = Pointer(cfg.mouse_light_taps, cfg.scroll_notches != 0)
+                scroll_target = None
                 mode_prefix = 'MOUSE ' if mouse else ''
                 windows.drag = None
                 mode = mode_prefix + ("TEST " if args.dry_run else "") + ("ON" if enabled else "OFF")
@@ -73,6 +74,11 @@ def run(args):
                     mouse.close()
                     pointer.reset()
                     continue
+                if pointer.fist is None:
+                    scroll_target = hwnd
+                elif hwnd != scroll_target:
+                    pointer.reset()
+                    last = "Scroll stopped: focus changed"
                 action = pointer.update(hands, captured, frame.shape[1::-1])
                 if action == "release":
                     mouse.close()
@@ -85,7 +91,7 @@ def run(args):
                         result = mouse.execute(action, pointer.pos)
                         if action == "press" and not mouse.held:
                             pointer.reset()
-                        if result:
+                        if result and (result != last or pointer.fist is None):
                             last = result
                             print(last, flush=True)
                     except (OSError, RuntimeError) as error:

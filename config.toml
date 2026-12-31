@@ -20,5 +20,5 @@ drag_gain = 1.7
 # Accept light taps. Set false to require a close pinch for 120 ms.
 mouse_light_taps = true
 
-# Wheel notches per pinched flick. Negative reverses direction, 0 disables.
-scroll_notches = 3
+# Wheel notches per tick while scrolling with a fist. Negative reverses, 0 disables.
+scroll_notches = 1

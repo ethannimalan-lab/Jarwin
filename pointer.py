@@ -3,14 +3,14 @@ from math import dist
 from collections import deque
 import numpy as np
 from gestures import palm
-from scroll import PinchStroke
+from scroll import FistScroll
 
 
 class Pointer:
     def __init__(self, light_taps=True, scrolling=True):
         self.light_taps = light_taps
         self.scrolling = scrolling
-        self.stroke = None
+        self.fist = None
         self.label = "idle"
         self.pos = self.previous = self.last = None
         self.pending = self.aim = None
@@ -27,7 +27,7 @@ class Pointer:
         return "release" if release else None
 
     def finish(self, t):
-        self.stroke = None
+        self.fist = None
         self.held = self.ready = self.right_ready = False
         self.aim = self.pending = self.lock = self.tap_time = None
         self.settle = t + .07
@@ -90,29 +90,21 @@ class Pointer:
         middle = dist(p[4],p[12])/size
         point = np.clip((p[8]/dimensions - .16)/.68, 0, 1)
 
-        if self.stroke is not None:
-            # The pinch is recognized but Windows has not received a button
-            # event. Only a confirmed drag may switch to the held path below.
-            action = self.stroke.update(center, t)
-            if gap > .42:
-                if self.stroke.scrolled:
-                    self.label = "scroll end"
-                elif self.stroke.moved or dist(center, self.origin) > .22*size:
-                    self.label = "cancelled"
-                    action = None
-                else:
-                    self.label = "clicked"
-                    action = "tap"
+        if self.scrolling and not self.held:
+            if FistScroll.closed(p, center, size, self.fist is not None):
+                if self.pos is None:
+                    self.label = "aim first"
+                    return
+                if self.fist is None:
+                    self.finish(t)  # discard pending clicks and freeze the cursor
+                    self.fist = FistScroll(center[1], size, t)
+                action = self.fist.update(center[1], t)
+                self.label = self.fist.label
+                return action
+            if self.fist is not None:
                 self.finish(t)
-            elif action == "press":
-                self.stroke = None
-                self.held = True
-                self.label = "held"
-            elif self.stroke.scrolled:
-                self.label = action or "scroll mode"
-            elif self.stroke.peak:
-                self.label = "brake to scroll"
-            return action
+                self.label = "scroll off"
+                return
 
         if self.held:
             if gap > .42:
@@ -178,11 +170,6 @@ class Pointer:
                 self.label = "held" if self.held else action
                 if self.held:
                     self.pos = self.lock.copy()
-                    if self.scrolling:
-                        self.held = False
-                        self.stroke = PinchStroke(center, size, t)
-                        self.label = "pinched"
-                        return
                 else:
                     self.finish(t)
                 return action

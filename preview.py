@@ -6,6 +6,13 @@ BONES = [(0, 5), (5, 9), (9, 13), (13, 17), (17, 0), (0, 1)] + [
 
 
 def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, switch_hint):
+    mouse_mode = "MOUSE" in status
+    if mouse_mode and r.fist is not None:
+        fist = r.fist
+        width = frame.shape[1]
+        for y in (fist.home-fist.dead_zone, fist.home+fist.dead_zone):
+            cv2.line(frame, (0, round(y)), (width-1, round(y)), (104,245,185), 2)
+        cv2.circle(frame, (width-22, round(fist.y)), 8, (75,198,255), -1)
     for hand in hands:
         points = hand.astype(int).tolist()
         for a, b in BONES:
@@ -29,13 +36,14 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
     fraction = 0
     if not enabled:
         hint = "Press Ctrl+Alt+G to enable gestures"
-    elif "MOUSE" in status:
+    elif mouse_mode:
         hint = "Extend index and spread thumb to aim"
         if r.held:
             hint = "Left held - move to drag, spread to release"
-        elif r.stroke is not None:
-            hint = ("Pause then flick again, or open to exit" if r.stroke.scrolled
-                    else "Flick and stop to scroll, hold still to drag")
+        elif r.fist is not None:
+            hint = "Between lines: pause    Open hand: exit scroll"
+        elif r.label == "aim first":
+            hint = "Point at the page before closing your fist"
         elif r.tap_time is not None:
             hint = "Open thumb and index to finish the click"
         elif r.ready:
@@ -63,11 +71,11 @@ def display(frame, hands, status, r, last, fps, ms, title, enabled, hwnd, now, s
         hint = "Point with one finger or pinch to drag"
     line(23, f"{status}     Pose: {r.label}     {fps:.1f} FPS    {ms:.1f} ms",
          green if enabled else amber)
-    if "MOUSE" in status:
+    if mouse_mode:
         text = "No hand" if r.pos is None else f"Aim: {r.pos[0]:.0%} across, {r.pos[1]:.0%} down"
         line(51, text, size=.62)
         line(77, "Index: left click   Middle: right click" +
-             ("   Pinch + flick: scroll" if r.scrolling else ""))
+             ("   Fist: scroll" if r.scrolling else ""))
     else:
         line(51, "Target: " + title, size=.62)
         line(77, "Switch: hold two fingers up (V) or use Alt+Tab", (245, 204, 136))
